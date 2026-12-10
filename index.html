@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Европа 2050 — Профессии будущего</title>
+  <meta name="description" content="3D-прототип: зелёный европейский город будущего и профессии будущего. Three.js.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23123c7a'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='%23ffcc00'>★</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="game" tabindex="-1"></canvas>
+
+  <!-- Загрузка -->
+  <div id="loading">
+    <div class="loader-stars"></div>
+    <div class="loader-text">Строим город будущего…</div>
+  </div>
+
+  <!-- Если открыли файл двойным кликом -->
+  <div id="file-warning" class="screen hidden">
+    <div class="box narrow">
+      <h2>Игру нужно открыть через сервер</h2>
+      <p>Браузеры не разрешают запускать модули JavaScript прямо из файла (<code>file://</code>).</p>
+      <p>Самые простые способы:</p>
+      <ol>
+        <li>Открой ссылку GitHub Pages (см. README).</li>
+        <li>Или в папке проекта выполни <code>python3 -m http.server 8000</code> и открой <code>http://localhost:8000</code>.</li>
+        <li>Или в VS Code установи расширение «Live Server» и нажми «Go Live».</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="job-panel" class="panel">
+      <div class="job-head"><span id="job-icon">🌍</span><span id="job-name">Свободная прогулка</span></div>
+      <ul id="objectives"></ul>
+    </div>
+
+    <div id="right-col">
+      <div id="minimap-wrap"><canvas id="minimap" width="220" height="220"></canvas><div id="minimap-n">С</div></div>
+      <div id="credits" class="panel"><span class="cred-icon">⚡</span><b id="credits-value">0</b><span class="cred-label">эко-кредитов</span></div>
+    </div>
+
+    <div id="target" class="hidden">
+      <div id="target-arrow"><svg viewBox="0 0 40 40"><path d="M20 4 L34 32 L20 25 L6 32 Z"/></svg></div>
+      <div id="target-text"></div>
+    </div>
+
+    <div id="prompt" class="hidden">
+      <kbd>E</kbd><span id="prompt-text"></span>
+      <div id="prompt-bar"><div></div></div>
+    </div>
+
+    <div id="toasts"></div>
+
+    <div id="hint-bar">
+      <span><kbd>W A S D</kbd> идти</span>
+      <span><kbd>Shift</kbd> бег</span>
+      <span><kbd>Пробел</kbd> прыжок</span>
+      <span><kbd>E</kbd> действие</span>
+      <span><kbd>J</kbd> профессии</span>
+      <span><kbd>Esc</kbd> меню</span>
+    </div>
+    <div id="fly-hint" class="hidden">
+      <span><kbd>W/S</kbd> газ/тормоз</span>
+      <span><kbd>A/D</kbd> или мышь — поворот</span>
+      <span><kbd>Пробел</kbd> вверх</span>
+      <span><kbd>Shift</kbd>/<kbd>C</kbd> вниз</span>
+      <span><kbd>E</kbd> выйти (на земле)</span>
+    </div>
+
+    <div id="lock-hint" class="hidden">🖱️ Кликни по экрану, чтобы управлять камерой мышью (или зажми кнопку мыши и веди)</div>
+    <div id="alt-meter" class="hidden"><span>Высота</span><b id="alt-value">0</b><span>м</span><span class="sep">·</span><span>Скорость</span><b id="spd-value">0</b><span>км/ч</span></div>
+  </div>
+
+  <!-- Стартовый экран -->
+  <div id="screen-start" class="screen hidden">
+    <div class="start-box">
+      <div class="eu-ring" aria-hidden="true"></div>
+      <h1>ЕВРОПА <span>2050</span></h1>
+      <p class="subtitle">Зелёный город будущего · Профессии будущего</p>
+      <p class="lead">Ты приехал в город, где по улицам ездят беспилотные электромобили, над крышами летают аэротакси,
+        а на каждой крыше растёт сад. Выбери профессию будущего и проведи в ней одну рабочую смену.</p>
+      <div class="btn-row">
+        <button id="btn-play" class="btn primary">▶ Играть</button>
+        <button id="btn-help-start" class="btn">Управление</button>
+      </div>
+      <p class="small muted">Прототип · Three.js · работает в браузере</p>
+    </div>
+  </div>
+
+  <!-- Выбор профессии -->
+  <div id="screen-jobs" class="screen hidden">
+    <div class="box wide">
+      <div class="box-head">
+        <div>
+          <h2>Биржа профессий будущего</h2>
+          <p class="muted">Кем ты хочешь поработать сегодня? Каждая смена — 3–6 минут.</p>
+        </div>
+        <button id="btn-jobs-close" class="btn ghost hidden">✕</button>
+      </div>
+      <div id="job-cards"></div>
+      <div class="box-foot">
+        <button id="btn-freewalk" class="btn">🚶 Просто погулять по городу</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Описание профессии -->
+  <div id="screen-detail" class="screen hidden">
+    <div class="box detail">
+      <div class="detail-head">
+        <div id="detail-icon" class="detail-icon"></div>
+        <div>
+          <h2 id="detail-title"></h2>
+          <div id="detail-tags" class="tags"></div>
+        </div>
+      </div>
+      <p id="detail-desc"></p>
+      <h3>Что нужно сделать</h3>
+      <ol id="detail-steps"></ol>
+      <div class="fact"><b>Почему это профессия будущего?</b><p id="detail-fact"></p></div>
+      <div class="btn-row">
+        <button id="btn-detail-back" class="btn">← Назад</button>
+        <button id="btn-detail-start" class="btn primary">Начать смену</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Диалог -->
+  <div id="dialog" class="overlay hidden">
+    <div class="dialog-box">
+      <div class="dialog-head"><span id="dialog-avatar" class="avatar"></span><span id="dialog-speaker"></span></div>
+      <div id="dialog-text"></div>
+      <div id="dialog-options"></div>
+    </div>
+  </div>
+
+  <!-- Мини-игра «попади в зелёную зону» -->
+  <div id="minigame" class="screen hidden">
+    <div class="box narrow center">
+      <h2 id="mg-title"></h2>
+      <p id="mg-text" class="muted"></p>
+      <div id="mg-bar"><div id="mg-zone"></div><div id="mg-needle"></div></div>
+      <div id="mg-status"></div>
+      <button id="mg-btn" class="btn primary">СТОП (Пробел / E)</button>
+    </div>
+  </div>
+
+  <!-- Пауза -->
+  <div id="screen-pause" class="screen hidden">
+    <div class="box narrow center">
+      <h2>Пауза</h2>
+      <div class="menu-col">
+        <button id="btn-resume" class="btn primary">Продолжить</button>
+        <button id="btn-pause-jobs" class="btn">Сменить профессию</button>
+        <button id="btn-abandon" class="btn">Завершить смену досрочно</button>
+        <button id="btn-pause-help" class="btn">Управление</button>
+        <button id="btn-quality" class="btn">Графика: высокая</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Управление -->
+  <div id="screen-help" class="screen hidden">
+    <div class="box narrow">
+      <h2>Управление</h2>
+      <h3>Пешком</h3>
+      <table class="keys">
+        <tr><td><kbd>W A S D</kbd> / стрелки</td><td>идти</td></tr>
+        <tr><td><kbd>Shift</kbd></td><td>бежать</td></tr>
+        <tr><td><kbd>Пробел</kbd></td><td>прыжок</td></tr>
+        <tr><td>Мышь</td><td>поворот камеры (кликни по экрану или зажми кнопку)</td></tr>
+        <tr><td>Колесо мыши</td><td>приблизить / отдалить камеру</td></tr>
+        <tr><td><kbd>E</kbd></td><td>действие (поговорить, починить, сесть в аэротакси…)</td></tr>
+        <tr><td><kbd>J</kbd></td><td>биржа профессий</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>меню (если мышь захвачена — нажми дважды)</td></tr>
+      </table>
+      <h3>Аэротакси</h3>
+      <table class="keys">
+        <tr><td><kbd>W</kbd> / <kbd>S</kbd></td><td>газ / тормоз</td></tr>
+        <tr><td><kbd>A</kbd> / <kbd>D</kbd> или мышь</td><td>поворот</td></tr>
+        <tr><td><kbd>Пробел</kbd> / <kbd>Shift</kbd> (<kbd>C</kbd>)</td><td>вверх / вниз</td></tr>
+        <tr><td><kbd>E</kbd></td><td>выйти (только на земле)</td></tr>
+      </table>
+      <div class="btn-row"><button id="btn-help-back" class="btn primary">Понятно</button></div>
+    </div>
+  </div>
+
+  <!-- Итог смены -->
+  <div id="screen-complete" class="screen hidden">
+    <div class="box narrow center">
+      <div id="complete-icon" class="detail-icon big"></div>
+      <h2>Смена завершена!</h2>
+      <p id="complete-job" class="muted"></p>
+      <div id="complete-stats"></div>
+      <div id="complete-credits"></div>
+      <div class="fact"><p id="complete-fact"></p></div>
+      <div class="btn-row">
+        <button id="btn-complete-walk" class="btn">Гулять дальше</button>
+        <button id="btn-complete-jobs" class="btn primary">Другая профессия</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Подсказка, если игру открыли напрямую из файла
+    if (location.protocol === 'file:') {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('file-warning').classList.remove('hidden');
+    }
+    // Понятное сообщение, если что-то пошло не так при запуске
+    function showLoadError(msg) {
+      var l = document.getElementById('loading');
+      if (l && !l.classList.contains('hidden')) l.querySelector('.loader-text').textContent = msg;
+    }
+    window.addEventListener('error', function (e) {
+      showLoadError('Не удалось запустить игру: ' + (e.message || 'ошибка') + '. Обнови страницу или открой в Chrome / Firefox / Edge.');
+    });
+    setTimeout(function () {
+      showLoadError('Загрузка затянулась… Проверь, что игра открыта через сервер (см. README), и обнови страницу.');
+    }, 25000);
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
