@@ -25,7 +25,7 @@ export class PilotRun extends JobRun {
     ctx.resetTaxi();
     const taxi = ctx.taxi;
     this.boardMarker = this.marker(() => taxi.pos, { label: 'Аэротакси' });
-    this.setObjectives([{ text: 'Иди на Вертипорт и сядь в аэротакси (E)' }]);
+    this.setObjectives([{ text: 'Иди на Вертипорт и сядь в аэротакси ({E})' }]);
   }
 
   async briefing() {
@@ -35,7 +35,7 @@ export class PilotRun extends JobRun {
       text: 'Борт 7, на связи диспетчер! Пассажир — доктор Элена, её срочно ждут в Медцентре.\n\n'
         + 'Пролети через 6 колец зелёного воздушного коридора (они строго над дорогами — так безопаснее) '
         + 'и посади аэротакси на площадку Медцентра.\n\n'
-        + 'W — газ, Пробел — вверх, Shift — вниз, A/D или мышь — поворот.',
+        + '{FLY}.',
       button: 'Взлетаю!',
     });
     if (!ok) return;

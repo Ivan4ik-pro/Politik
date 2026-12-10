@@ -14,6 +14,8 @@ import { Player } from './player.js';
 import { AirTaxi } from './vehicle.js';
 import { CameraRig } from './cameraRig.js';
 import { Input } from './input.js';
+import { TouchControls } from './touch.js';
+import { device, onDeviceChange, enterFullscreen, exitFullscreen, isFullscreen } from './device.js';
 import { Markers } from './markers.js';
 import { Interactions } from './interact.js';
 import { UI } from './ui.js';
@@ -34,7 +36,8 @@ try {
 const QUALITY_KEY = 'europa2050-quality';
 let savedQuality = null;
 try { savedQuality = localStorage.getItem(QUALITY_KEY); } catch (_) { /* приватный режим */ }
-let quality = savedQuality || 'high';
+// на телефонах по умолчанию быстрая графика — так игра идёт плавно и меньше греет телефон
+let quality = savedQuality || (device.touch ? 'low' : 'high');
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -81,6 +84,7 @@ player.pushers = [
 // ================= Системы =================
 const ui = new UI();
 const input = new Input(canvas);
+const touch = new TouchControls(input);
 const rig = new CameraRig(camera, colliders);
 // камера не залезает внутрь аэротакси, когда игрок рядом с ним пешком
 const taxiSphere = { x: 0, y: 0, z: 0, r: 2.7 };
@@ -163,6 +167,11 @@ ui.onBlockChange = (blocked) => {
   if (blocked) input.exitLock();
   input.reset();
 };
+// переключились между клавиатурой и сенсорным экраном — обновляем подсказки
+onDeviceChange((isTouch) => {
+  if (isTouch) input.exitLock();
+  ui.refreshTexts();
+});
 
 async function openJobs(first = false) {
   if (inVehicle) { ui.toast('Сначала приземлись и выйди из аэротакси', 'warn'); return; }
@@ -175,7 +184,7 @@ async function openJobs(first = false) {
       if (id === 'walk') {
         if (manager.current) ui.toast('Смена прервана', 'warn');
         manager.stop();
-        ui.toast('Свободная прогулка. Нажми J, чтобы выбрать профессию.', '', 4000);
+        ui.toast('Свободная прогулка. Нажми {J}, чтобы выбрать профессию.', '', 4000);
         break;
       }
       const def = manager.byId(id);
@@ -199,6 +208,7 @@ function openPause() {
     onAbandon: () => { manager.stop(); ui.toast('Смена завершена досрочно', 'warn'); },
     onHelp: () => ui.showHelp(() => openPause()),
     onQuality: toggleQuality,
+    onFullscreen: () => { if (isFullscreen()) exitFullscreen(); else enterFullscreen(); },
     canAbandon: !!manager.current,
     canJobs: !inVehicle,
     qualityLabel: qualityLabel(),
@@ -212,6 +222,7 @@ async function onJobComplete(def, stats, earned) {
 
 function startGame() {
   state = 'play';
+  if (device.touch) enterFullscreen(); // на телефоне — во весь экран (кнопка «Играть» — жест пользователя)
   const sp = city.places.spawn;
   player.teleport(sp.x, sp.z, Math.PI);
   rig.yaw = 0;
@@ -236,7 +247,7 @@ function enterVehicle() {
   rig.curDist = 14;
   rig.startBlend();
   ui.setFlightMode(true);
-  ui.toast('Пробел — взлёт, W — вперёд, A/D или мышь — поворот', '', 4500);
+  ui.toast('{FLY}', '', 5000);
 }
 
 function exitVehicle() {
@@ -330,7 +341,7 @@ function updateHUD(dt) {
   if (inVehicle) ui.setAltimeter(taxi.altitude, Math.abs(taxi.fwd) * 3.6);
   // подсказка про мышь
   if (lockHintTimer > 0) lockHintTimer -= dt;
-  if (input.dragging) everLooked = true;
+  if (input.dragging || input.touchLooked) everLooked = true;
   ui.setLockHint(lockHintTimer > 0 && !everLooked && !ui.isBlocking());
 }
 
@@ -370,7 +381,7 @@ function frame(now) {
       rig.updateVehicle(dt, taxi, input, controls);
       if (controls && input.wasPressed('KeyE') && !taxi.canExit() && clock - exitToastT > 2) {
         exitToastT = clock;
-        ui.toast('Чтобы выйти, приземлись (Shift — вниз) и остановись', 'warn');
+        ui.toast('Чтобы выйти, приземлись ({DOWN} — вниз) и остановись', 'warn');
       }
     } else {
       rig.handleMouse(input, controls);
@@ -429,7 +440,7 @@ function autoQuality(now) {
     if (fps < 28 && quality === 'high') {
       quality = 'low';
       applyQuality();
-      ui.toast('Включена быстрая графика для плавности (можно поменять в меню Esc)', '', 5000);
+      ui.toast('Включена быстрая графика для плавности (можно поменять в меню {MENU})', '', 5000);
     }
   }
 }
@@ -444,4 +455,4 @@ requestAnimationFrame((t) => {
 });
 
 // для отладки из консоли браузера
-window.__game = { scene, camera, player, taxi, city, env, manager, ui, traffic, colliders, interactions, markers, input, renderer, rig, get inVehicle() { return inVehicle; } };
+window.__game = { scene, camera, player, taxi, city, env, manager, ui, traffic, colliders, interactions, markers, input, touch, renderer, rig, get inVehicle() { return inVehicle; } };

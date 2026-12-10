@@ -78,13 +78,16 @@ export class AirTaxi {
   update(dt, input, active, skyCars) {
     this.time += dt;
     if (active) {
-      const throttle = (input.down('KeyW') || input.down('ArrowUp') ? 1 : 0) - (input.down('KeyS') || input.down('ArrowDown') ? 1 : 0);
-      const turn = (input.down('KeyA') || input.down('ArrowLeft') ? 1 : 0) - (input.down('KeyD') || input.down('ArrowRight') ? 1 : 0);
+      // клавиатура + экранный джойстик (moveY — газ/тормоз, moveX — поворот)
+      const throttle = clamp((input.down('KeyW') || input.down('ArrowUp') ? 1 : 0) - (input.down('KeyS') || input.down('ArrowDown') ? 1 : 0)
+        + (input.moveY > 0.25 ? input.moveY : input.moveY < -0.25 ? input.moveY : 0), -1, 1);
+      const turn = clamp((input.down('KeyA') || input.down('ArrowLeft') ? 1 : 0) - (input.down('KeyD') || input.down('ArrowRight') ? 1 : 0)
+        - input.moveX, -1, 1);
       const lift = (input.down('Space') ? 1 : 0) - (input.down('ShiftLeft') || input.down('ShiftRight') || input.down('KeyC') ? 1 : 0);
       const mouseTurn = -input.mouseDX * 0.0022;
       this.yaw += turn * 1.7 * dt + mouseTurn;
-      if (throttle > 0) this.fwd += 16 * dt;
-      else if (throttle < 0) this.fwd -= (this.fwd > 0 ? 26 : 10) * dt;
+      if (throttle > 0) this.fwd += 16 * throttle * dt;
+      else if (throttle < 0) this.fwd -= (this.fwd > 0 ? 26 : 10) * -throttle * dt;
       else this.fwd = damp(this.fwd, 0, 0.7, dt);
       this.fwd = clamp(this.fwd, -MAX_BACK, MAX_FWD);
       if (lift !== 0) this.vy = damp(this.vy, lift * 11, 3, dt);

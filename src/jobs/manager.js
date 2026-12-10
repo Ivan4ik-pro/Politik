@@ -3,7 +3,7 @@ import { JOBS } from './index.js';
 const STORAGE_KEY = 'europa2050-progress-v1';
 
 export const FREE_WALK_OBJECTIVES = [
-  { text: 'Подойди к «Бирже профессий» на площади или нажми J', info: true },
+  { text: 'Подойди к «Бирже профессий» на площади или нажми {J}', info: true },
   { text: 'На Вертипорте ждёт аэротакси — можно полетать!', info: true },
 ];
 

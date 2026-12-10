@@ -399,7 +399,7 @@ export function buildCity(scene, colliders, trees) {
       batch.box(M.glowCyan, tx, Y0 + 1.75, tz + 0.12, 1.25, 0.85, 0.08, 0, -0.35);
       colliders.addCircle(tx, tz, 0.75, 2.2, 'terminal');
       city.places.terminal = { x: tx, z: tz + 1.8 };
-      addLabel('БИРЖА ПРОФЕССИЙ', 'нажми E — выбрать работу', tx, Y0 + 3.6, tz, '#ffd84d', 1.6);
+      addLabel('БИРЖА ПРОФЕССИЙ', 'подойди и выбери работу', tx, Y0 + 3.6, tz, '#ffd84d', 1.6);
       addLabel('ПЛОЩАДЬ ЕВРОПЫ', 'центр города', cx, Y0 + 11, cz, '#ffd84d', 2.8);
       city.places.spawn = { x: cx, z: cz + 16.5, yaw: 0 };
       streetFurniture(cx, cz);

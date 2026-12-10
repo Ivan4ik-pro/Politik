@@ -40,19 +40,26 @@ export class Player {
   /** camYaw — угол камеры; controls — можно ли управлять. */
   update(dt, input, camYaw, controls) {
     let ix = 0, iz = 0;
+    let stick = 0; // наклон экранного джойстика (0..1)
     if (controls) {
       if (input.down('KeyW') || input.down('ArrowUp')) iz += 1;
       if (input.down('KeyS') || input.down('ArrowDown')) iz -= 1;
       if (input.down('KeyD') || input.down('ArrowRight')) ix += 1;
       if (input.down('KeyA') || input.down('ArrowLeft')) ix -= 1;
+      if (ix === 0 && iz === 0 && (input.moveX || input.moveY)) {
+        ix = input.moveX; iz = input.moveY;
+        stick = Math.min(1, Math.hypot(ix, iz));
+      }
     }
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
     const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     let mx = fx * iz + rx * ix, mz = fz * iz + rz * ix;
     const len = Math.hypot(mx, mz);
     if (len > 0) { mx /= len; mz /= len; }
-    const run = controls && (input.down('ShiftLeft') || input.down('ShiftRight'));
-    const target = len > 0 ? (run ? RUN : WALK) : 0;
+    // джойстик: лёгкий наклон — медленный шаг, до упора — бег
+    const run = controls && (input.down('ShiftLeft') || input.down('ShiftRight') || stick > 0.92);
+    let target = len > 0 ? (run ? RUN : WALK) : 0;
+    if (stick > 0 && !run) target *= Math.max(0.35, stick);
     const accel = this.onGround ? 12 : 3;
     this.vel.x = damp(this.vel.x, mx * target, accel, dt);
     this.vel.z = damp(this.vel.z, mz * target, accel, dt);

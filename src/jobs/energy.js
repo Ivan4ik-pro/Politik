@@ -39,7 +39,7 @@ export class EnergyRun extends JobRun {
     this.busy = true;
     const res = await this.ctx.ui.timingGame({
       title: `Синхронизация турбины №${target.index + 1}`,
-      text: 'Нажимай Пробел (или E, или кнопку), когда бегунок в зелёной зоне. Три попадания — и частота совпадёт с сетью 50 Гц.',
+      text: 'Нажимай {STOP}, когда бегунок в зелёной зоне. Три попадания — и частота совпадёт с сетью 50 Гц.',
       hits: 3,
       zone: 0.24 - this.fixedCount * 0.03,
       speed: 0.75 + this.fixedCount * 0.15,

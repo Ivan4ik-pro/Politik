@@ -2,7 +2,11 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0d2f57">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Европа 2050 — Профессии будущего</title>
   <meta name="description" content="3D-прототип: зелёный европейский город будущего и профессии будущего. Three.js.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23123c7a'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='%23ffcc00'>★</text></svg>">
@@ -37,7 +41,7 @@
   <!-- HUD -->
   <div id="hud" class="hidden">
     <div id="job-panel" class="panel">
-      <div class="job-head"><span id="job-icon">🌍</span><span id="job-name">Свободная прогулка</span></div>
+      <div class="job-head"><span id="job-icon">🌍</span><span id="job-name">Свободная прогулка</span><span class="collapse-mark touch-only">▾</span></div>
       <ul id="objectives"></ul>
     </div>
 
@@ -52,13 +56,13 @@
     </div>
 
     <div id="prompt" class="hidden">
-      <kbd>E</kbd><span id="prompt-text"></span>
+      <kbd class="kb-only">E</kbd><span class="prompt-hand touch-only">✋</span><span id="prompt-text"></span>
       <div id="prompt-bar"><div></div></div>
     </div>
 
     <div id="toasts"></div>
 
-    <div id="hint-bar">
+    <div id="hint-bar" class="kb-only">
       <span><kbd>W A S D</kbd> идти</span>
       <span><kbd>Shift</kbd> бег</span>
       <span><kbd>Пробел</kbd> прыжок</span>
@@ -66,7 +70,7 @@
       <span><kbd>J</kbd> профессии</span>
       <span><kbd>Esc</kbd> меню</span>
     </div>
-    <div id="fly-hint" class="hidden">
+    <div id="fly-hint" class="hidden kb-only">
       <span><kbd>W/S</kbd> газ/тормоз</span>
       <span><kbd>A/D</kbd> или мышь — поворот</span>
       <span><kbd>Пробел</kbd> вверх</span>
@@ -74,7 +78,25 @@
       <span><kbd>E</kbd> выйти (на земле)</span>
     </div>
 
-    <div id="lock-hint" class="hidden">🖱️ Кликни по экрану, чтобы управлять камерой мышью (или зажми кнопку мыши и веди)</div>
+    <div id="lock-hint" class="hidden">
+      <span class="kb-only">🖱️ Кликни по экрану, чтобы управлять камерой мышью (или зажми кнопку мыши и веди)</span>
+      <span class="touch-only">👈 Джойстик слева — идти · 👆 веди пальцем по экрану — поворот камеры</span>
+    </div>
+    <!-- Сенсорное управление (телефоны и планшеты) -->
+    <div id="touch-ui" class="touch-only">
+      <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
+      <div id="touch-top">
+        <button class="tbtn small" data-key="KeyJ" id="tb-jobs" aria-label="Профессии">💼</button>
+        <button class="tbtn small" data-key="Escape" id="tb-menu" aria-label="Меню">☰</button>
+      </div>
+      <div id="touch-btns">
+        <button class="tbtn big" data-key="KeyE" id="tb-act" aria-label="Действие"><span>✋</span><small>действие</small></button>
+        <button class="tbtn foot-only" data-key="Space" id="tb-jump" aria-label="Прыжок"><span>⤒</span><small>прыжок</small></button>
+        <button class="tbtn fly-only" data-key="Space" id="tb-up" aria-label="Вверх"><span>▲</span><small>вверх</small></button>
+        <button class="tbtn fly-only" data-key="KeyC" id="tb-down" aria-label="Вниз"><span>▼</span><small>вниз</small></button>
+      </div>
+    </div>
+
     <div id="alt-meter" class="hidden"><span>Высота</span><b id="alt-value">0</b><span>м</span><span class="sep">·</span><span>Скорость</span><b id="spd-value">0</b><span>км/ч</span></div>
   </div>
 
@@ -90,7 +112,7 @@
         <button id="btn-play" class="btn primary">▶ Играть</button>
         <button id="btn-help-start" class="btn">Управление</button>
       </div>
-      <p class="small muted">Прототип · Three.js · работает в браузере</p>
+      <p class="small muted">Прототип · Three.js · работает в браузере на компьютере и телефоне</p>
     </div>
   </div>
 
@@ -148,7 +170,7 @@
       <p id="mg-text" class="muted"></p>
       <div id="mg-bar"><div id="mg-zone"></div><div id="mg-needle"></div></div>
       <div id="mg-status"></div>
-      <button id="mg-btn" class="btn primary">СТОП (Пробел / E)</button>
+      <button id="mg-btn" class="btn primary">СТОП <span class="kb-only">(Пробел / E)</span></button>
     </div>
   </div>
 
@@ -162,6 +184,7 @@
         <button id="btn-abandon" class="btn">Завершить смену досрочно</button>
         <button id="btn-pause-help" class="btn">Управление</button>
         <button id="btn-quality" class="btn">Графика: высокая</button>
+        <button id="btn-fullscreen" class="btn touch-only">Во весь экран</button>
       </div>
     </div>
   </div>
@@ -170,6 +193,28 @@
   <div id="screen-help" class="screen hidden">
     <div class="box narrow">
       <h2>Управление</h2>
+      <div class="touch-only">
+        <h3>Пешком</h3>
+        <table class="keys">
+          <tr><td>Джойстик слева</td><td>идти (до упора — бежать)</td></tr>
+          <tr><td>Веди пальцем по экрану</td><td>поворот камеры</td></tr>
+          <tr><td>Два пальца</td><td>приблизить / отдалить камеру</td></tr>
+          <tr><td>✋</td><td>действие (поговорить, починить, сесть в аэротакси…). Можно нажать и на саму подсказку</td></tr>
+          <tr><td>⤒</td><td>прыжок</td></tr>
+          <tr><td>💼</td><td>биржа профессий</td></tr>
+          <tr><td>☰</td><td>меню</td></tr>
+          <tr><td>Панель заданий</td><td>коснись, чтобы свернуть или развернуть</td></tr>
+        </table>
+        <h3>Аэротакси</h3>
+        <table class="keys">
+          <tr><td>Джойстик вверх / вниз</td><td>газ / тормоз</td></tr>
+          <tr><td>Джойстик влево / вправо</td><td>поворот (или веди пальцем по экрану)</td></tr>
+          <tr><td>▲ / ▼</td><td>вверх / вниз</td></tr>
+          <tr><td>✋</td><td>выйти (только на земле)</td></tr>
+        </table>
+        <p class="small muted">Удобнее держать телефон горизонтально.</p>
+      </div>
+      <div class="kb-only">
       <h3>Пешком</h3>
       <table class="keys">
         <tr><td><kbd>W A S D</kbd> / стрелки</td><td>идти</td></tr>
@@ -188,6 +233,7 @@
         <tr><td><kbd>Пробел</kbd> / <kbd>Shift</kbd> (<kbd>C</kbd>)</td><td>вверх / вниз</td></tr>
         <tr><td><kbd>E</kbd></td><td>выйти (только на земле)</td></tr>
       </table>
+      </div>
       <div class="btn-row"><button id="btn-help-back" class="btn primary">Понятно</button></div>
     </div>
   </div>
@@ -208,7 +254,15 @@
     </div>
   </div>
 
+  <!-- Телефон держат вертикально — советуем повернуть -->
+  <div id="rotate-hint">
+    <div class="rotate-icon">📱</div>
+    <p>Поверни телефон горизонтально — так играть удобнее</p>
+    <button id="btn-rotate-ok" class="btn">Играть вертикально</button>
+  </div>
+
   <script>
+    document.getElementById('btn-rotate-ok').onclick = function () { document.body.classList.add('portrait-ok'); };
     // Подсказка, если игру открыли напрямую из файла
     if (location.protocol === 'file:') {
       document.getElementById('loading').classList.add('hidden');

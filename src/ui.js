@@ -1,4 +1,6 @@
 // Весь интерфейс: HUD, меню, диалоги, мини-игры.
+import { device, fmt, isFullscreen, fullscreenSupported } from './device.js';
+
 const $ = (id) => document.getElementById(id);
 
 export class UI {
@@ -9,6 +11,17 @@ export class UI {
     this._prompt = { text: null, progress: -1, hold: null };
     this._target = { visible: null, angle: null, text: null };
     this._objKey = '';
+    this._objList = [];
+
+    // На телефоне панель заданий сворачивается касанием, чтобы не закрывать обзор.
+    $('job-panel').addEventListener('click', () => {
+      if (device.touch) $('job-panel').classList.toggle('collapsed');
+    });
+    // подпись кнопки полноэкранного режима
+    const fsLabel = () => { $('btn-fullscreen').textContent = isFullscreen() ? 'Выйти из полноэкранного режима' : 'Во весь экран'; };
+    document.addEventListener('fullscreenchange', fsLabel);
+    document.addEventListener('webkitfullscreenchange', fsLabel);
+    fsLabel();
 
     // Пока открыт любой экран, клавиши получает только он — игра их не видит.
     document.addEventListener('keydown', (e) => {
@@ -100,11 +113,11 @@ export class UI {
       $('detail-icon').style.borderColor = job.color;
       $('detail-title').textContent = job.title;
       $('detail-tags').innerHTML = job.skills.map((s) => `<span class="tag">${s}</span>`).join('');
-      $('detail-desc').textContent = job.description;
+      $('detail-desc').textContent = fmt(job.description);
       $('detail-steps').innerHTML = '';
       for (const s of job.steps) {
         const li = document.createElement('li');
-        li.textContent = s;
+        li.textContent = fmt(s);
         $('detail-steps').appendChild(li);
       }
       $('detail-fact').textContent = job.fact;
@@ -119,7 +132,7 @@ export class UI {
     });
   }
 
-  showPause({ onResume, onJobs, onAbandon, onHelp, onQuality, canAbandon, canJobs, qualityLabel }) {
+  showPause({ onResume, onJobs, onAbandon, onHelp, onQuality, onFullscreen, canAbandon, canJobs, qualityLabel }) {
     const close = () => { this._hide('screen-pause'); };
     $('btn-resume').onclick = () => { close(); onResume(); };
     $('btn-pause-jobs').onclick = () => { close(); onJobs(); };
@@ -130,6 +143,8 @@ export class UI {
     $('btn-pause-help').onclick = () => { close(); onHelp(); };
     $('btn-quality').textContent = qualityLabel;
     $('btn-quality').onclick = () => { $('btn-quality').textContent = onQuality(); };
+    $('btn-fullscreen').onclick = () => onFullscreen();
+    $('btn-fullscreen').classList.toggle('hidden', !fullscreenSupported);
     this._show('screen-pause', (e) => { if (e.code === 'Escape') { close(); onResume(); } });
   }
 
@@ -163,7 +178,7 @@ export class UI {
     return new Promise((resolve) => {
       $('dialog-avatar').textContent = avatar;
       $('dialog-speaker').textContent = speaker;
-      $('dialog-text').textContent = text;
+      $('dialog-text').textContent = fmt(text);
       const box = $('dialog-options');
       box.innerHTML = '';
       box.classList.toggle('grid', grid);
@@ -178,7 +193,7 @@ export class UI {
         num.className = 'num';
         num.textContent = String(i + 1);
         const t = document.createElement('span');
-        t.textContent = o.text;
+        t.textContent = fmt(o.text);
         b.append(num, t);
         b.onclick = () => finish(i);
         box.appendChild(b);
@@ -205,7 +220,7 @@ export class UI {
   timingGame({ title, text, hits = 3, zone = 0.2, speed = 0.8 }) {
     return new Promise((resolve) => {
       $('mg-title').textContent = title;
-      $('mg-text').textContent = text;
+      $('mg-text').textContent = fmt(text);
       const status = $('mg-status');
       const needle = $('mg-needle');
       const zoneEl = $('mg-zone');
@@ -267,14 +282,15 @@ export class UI {
 
   /** list: [{text, done, info}] */
   setObjectives(list) {
-    const key = JSON.stringify(list);
+    const key = JSON.stringify(list) + device.touch;
     if (key === this._objKey) return;
     this._objKey = key;
+    this._objList = list;
     const ul = $('objectives');
     ul.innerHTML = '';
     for (const o of list) {
       const li = document.createElement('li');
-      li.textContent = o.text;
+      li.textContent = fmt(o.text);
       if (o.done) li.classList.add('done');
       if (o.info) li.classList.add('info');
       ul.appendChild(li);
@@ -295,7 +311,7 @@ export class UI {
     const box = $('toasts');
     const el = document.createElement('div');
     el.className = `toast ${kind}`;
-    el.textContent = text;
+    el.textContent = fmt(text);
     box.appendChild(el);
     while (box.children.length > 4) box.firstChild.remove();
     setTimeout(() => {
@@ -304,11 +320,15 @@ export class UI {
     }, ms);
   }
 
+  /** Перерисовать тексты после смены устройства (клавиатура ↔ сенсорный экран). */
+  refreshTexts() { this.setObjectives(this._objList); }
+
   setPrompt(text, progress = 0, hold = false) {
     const p = this._prompt;
     if (text !== p.text) {
       p.text = text;
       $('prompt').classList.toggle('hidden', !text);
+      $('tb-act').classList.toggle('ready', !!text);
       if (text) $('prompt-text').textContent = hold ? `Удерживай — ${text}` : text;
       p.hold = null;
     }
@@ -339,6 +359,7 @@ export class UI {
   setLockHint(v) { $('lock-hint').classList.toggle('hidden', !v); }
 
   setFlightMode(v) {
+    document.body.classList.toggle('flying', v);
     $('hint-bar').classList.toggle('hidden', v);
     $('fly-hint').classList.toggle('hidden', !v);
     $('alt-meter').classList.toggle('hidden', !v);
